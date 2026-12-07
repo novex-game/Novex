@@ -1,0 +1,146 @@
+<!doctype html><html lang="ar"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><title>NOVEX</title>
+<meta name="theme-color" content="#100622">
+<meta name="description" content="NOVEX - مغامرة منصات ثنائية الأبعاد بعالم بنفسجي وشخصية NOVEX.">
+<meta name="application-name" content="NOVEX">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090414;color:#fff;font-family:system-ui,Arial;touch-action:none}
+#wrap{position:fixed;inset:0;display:flex;flex-direction:column;background:#100622}
+header{height:25px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 12px;background:#100622;color:#e8ceff;font-weight:900;font-size:14px}
+#game{display:block;flex:1;min-height:0;width:100%;touch-action:none}
+#controls{height:68px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:5px 20px;background:#0a0415}
+.cluster{display:flex;gap:12px}.ctrl{width:54px;height:54px;border:2px solid #a95aff;border-radius:18px;background:linear-gradient(145deg,#431477,#160927);color:#fff;font-size:25px;font-weight:900;box-shadow:0 0 15px #9d37ff55;touch-action:none;user-select:none}
+#jump{width:64px;height:64px;border-radius:50%;background:linear-gradient(145deg,#a52dff,#4a1495);font-size:15px}
+#attack{width:58px;height:58px;border-radius:50%;font-size:22px}
+#hud{position:absolute;top:28px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;pointer-events:none;font-size:14px;font-weight:900;text-shadow:0 2px 4px #000}
+.pill{background:#17092ddd;border:1px solid #9b4dff;border-radius:20px;padding:5px 9px}
+#shopBtn{pointer-events:auto;border:1px solid #c17aff;border-radius:18px;padding:5px 10px;background:#38105e;color:#fff;font-weight:900}
+#overlay{position:absolute;inset:25px 0 68px;display:flex;align-items:center;justify-content:center;background:#080211d9;padding:12px;text-align:center;overflow:auto}
+.panel{width:min(92%,520px);max-height:95%;overflow:auto;background:linear-gradient(145deg,#291044,#10071f);border:2px solid #a64dff;border-radius:20px;padding:16px;box-shadow:0 0 30px #8c21ff66}
+.panel h1{margin:0 0 5px;font-size:clamp(22px,4vw,32px);color:#e6caff;text-shadow:0 0 15px #a000ff}
+.panel p{margin:7px 0;line-height:1.4;color:#e5d9f2;font-size:13px}
+.action{border:0;border-radius:12px;padding:10px 18px;background:linear-gradient(90deg,#a52cff,#6422ce);color:#fff;font-size:15px;font-weight:900;margin:4px}
+.shopgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}.skin{background:#180a2b;border:1px solid #7138a9;border-radius:12px;padding:8px;font-size:12px}.skin button{margin-top:5px;padding:6px;border:0;border-radius:8px;background:#7830bd;color:white;font-weight:800}
+#rotate{display:none;position:fixed;inset:0;background:#090414;color:#fff;z-index:20;align-items:center;justify-content:center;text-align:center;font-size:22px;font-weight:900}
+@media(orientation:portrait){
+  #wrap{width:100vh;height:100vw;inset:auto;top:0;left:100vw;transform-origin:top left;transform:rotate(90deg)}
+  #rotate{display:none}
+}
+
+#toast{position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:7px 13px;border:1px solid #c17aff;border-radius:18px;background:#17092ddd;color:#fff;font-weight:900;font-size:12px;display:none;z-index:4}
+#timerHud{position:absolute;top:28px;left:50%;transform:translateX(-50%);pointer-events:none;background:#17092ddd;border:1px solid #ffcf6b;border-radius:18px;padding:5px 9px;font-size:12px;font-weight:900}
+#shopBtn{font-size:12px}
+</style></head><body>
+<div id="rotate">↻ أدر هاتفك للوضع الأفقي<br><small>Turn your phone sideways</small></div>
+<div id="wrap"><header><span>💜 NOVEX</span><span id="world">WORLD 1</span></header><canvas id="game"></canvas>
+<div id="hud"><span class="pill" id="coinsHud">🪙 0</span><span class="pill" id="heartHud">❤️❤️❤️</span><span class="pill" id="stageHud">STAGE 1-1</span><button id="shopBtn">🛒 متجر</button><span id="timerHud">💗 03:00</span></div>
+<div id="controls"><div class="cluster"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div class="cluster"><button class="ctrl" id="attack">✦</button><button class="ctrl" id="jump">قفز</button></div></div>
+<div id="toast"></div><div id="overlay"><div class="panel"><h1 id="ptitle">NOVEX: THE ADVENTURE</h1><p id="ptext">مغامرة NOVEX تبدأ الآن! اجمع العملات وتجاوز الوحوش.</p><button class="action" id="mainBtn">ابدأ اللعب</button><button class="action" id="shopOpen">🛒 متجر السكنات</button><p>Double Jump: اضغط القفز مرتين في الهواء!</p></div></div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id);
+let W=800,H=400,dpr=1,cam=0,playing=false,level=0,last=0,score=0,lives=3,coinsBank=+(localStorage.novexCoins||0),skin=localStorage.novexSkin||'default',keys={l:false,r:false},jumpQueued=false,attackQueued=false,shopReturn='game';
+const skins=[['default','NOVEX Original',0,'#6c22b5'],['ice','Ice NOVEX',100,'#2385c9'],['fire','Flame NOVEX',180,'#c43c83'],['gold','Royal NOVEX',300,'#c28b22'],['shadow','Shadow NOVEX',450,'#333044'],['mint','Cyber NOVEX',600,'#168c79']];
+const worlds=[
+{name:'MOONLIT KINGDOM',length:2600,platforms:[[260,280,130],[500,220,120],[760,275,140],[1020,205,130],[1300,260,140],[1590,200,140],[1900,250,140],[2220,190,150]],coins:[[300,240],[350,240],[540,180],[590,180],[800,235],[1060,165],[1100,165],[1350,220],[1640,160],[1940,210],[2260,150]],enemies:[650,940,1450,1800,2110]},
+{name:'CRYSTAL CAVES',length:2900,platforms:[[230,275,130],[480,210,120],[740,260,130],[990,190,140],[1260,250,130],[1530,185,150],[1840,245,140],[2150,180,140],[2470,235,150]],coins:[[270,235],[520,170],[780,220],[1030,150],[1300,210],[1570,145],[1880,205],[2190,140],[2510,195]],enemies:[600,900,1390,1740,2300]},
+{name:'NOVEX CASTLE',length:3200,platforms:[[240,270,130],[500,200,130],[770,250,140],[1050,180,140],[1340,240,140],[1640,175,150],[1950,235,150],[2260,170,150],[2580,225,150],[2900,165,150]],coins:[[280,230],[540,160],[810,210],[1090,140],[1380,200],[1680,135],[1990,195],[2300,130],[2620,185],[2940,125]],enemies:[620,920,1460,2060,2700]}
+];
+let p,plats,coins,enemies,goal,luckyBlocks=[];
+let regenAt=+(localStorage.novexHeartRegen||0), respawnFx=0, winFx=0, deathLock=false;
+function heartTimer(){
+ if(lives>=5){regenAt=0;localStorage.novexHeartRegen='0';$('timerHud').textContent='💗 FULL';return}
+ if(!regenAt){regenAt=Date.now()+180000;localStorage.novexHeartRegen=String(regenAt)}
+ let left=Math.max(0,regenAt-Date.now()), sec=Math.ceil(left/1000);
+ $('timerHud').textContent='💗 +1 '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+ if(left<=0){lives=Math.min(5,lives+1);regenAt=lives<5?Date.now()+180000:0;localStorage.novexHeartRegen=String(regenAt);updateHud();toast('❤️ استرجعت قلباً جديداً!')}
+}
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';clearTimeout(toast._t);toast._t=setTimeout(()=>$('toast').style.display='none',1600)}
+
+function resize(){let r=c.getBoundingClientRect();W=r.width;H=r.height;dpr=Math.min(devicePixelRatio||1,2);c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);setTimeout(resize,50);
+function load(){let w=worlds[level];p={x:55,y:ground()-55,vx:0,vy:0,w:38,h:53,on:false,jumps:0,inv:0,anim:0,face:1};plats=w.platforms.map(a=>({x:a[0],y:a[1],w:a[2],h:14}));coins=w.coins.map(a=>({x:a[0],y:a[1],got:false,phase:Math.random()*6}));enemies=w.enemies.map((x,i)=>({x,y:ground()-37,w:34,h:30,base:x,dir:i%2?1:-1,alive:true,phase:i,kind:i%2}));goal={x:w.length-85};luckyBlocks=plats.filter((a,i)=>i%2===0).map(a=>({x:a.x+a.w/2-12,y:a.y-28,used:false,bob:Math.random()*5}));cam=0;updateHud()}
+function ground(){return H-28}
+function bind(id,key){let b=$(id);b.onpointerdown=e=>{e.preventDefault();keys[key]=true};['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,e=>{keys[key]=false}))}
+bind('left','l');bind('right','r');
+$('jump').onpointerdown=e=>{e.preventDefault();jumpQueued=true};
+$('attack').onpointerdown=e=>{e.preventDefault();attackQueued=true};
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=true;if(e.key==='ArrowRight'||e.key==='d')keys.r=true;if(e.key===' '||e.key==='ArrowUp')jumpQueued=true;if(e.key==='x')attackQueued=true});
+addEventListener('keyup',e=>{if(e.key==='ArrowLeft'||e.key==='a')keys.l=false;if(e.key==='ArrowRight'||e.key==='d')keys.r=false});
+function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),w,h)}
+function drawHero(x,y){g.save();g.translate(Math.round(x),Math.round(y));let run=Math.abs(p.vx)>5,step=run?Math.sin(p.anim*17)*4:Math.sin(p.anim*3)*1.2,air=!p.on;
+let color=skins.find(s=>s[0]===skin)?.[3]||'#6c22b5';
+g.fillStyle='#08041066';g.beginPath();g.ellipse(19,53,15,3,0,0,7);g.fill();
+// animated legs, shoes
+rect(8,38+(run?step:0),9,11,'#171321');rect(23,38-(run?step:0),9,11,'#171321');rect(5,47+(run?step:0),14,5,'#a86aff');rect(21,47-(run?step:0),15,5,'#a86aff');
+// hoodie with swinging arms
+rect(4,22,34,23,color);rect(1,26+(run?step:0),7,15,'#25103f');rect(34,25-(run?step:0),7,15,'#25103f');rect(9,20,25,6,'#21102f');rect(18,29,7,11,'#f1d7ff');rect(19,31,5,2,'#8a35e8');rect(19,35,5,2,'#8a35e8');
+rect(17,17,10,8,'#eebda9');rect(8,7,27,19,'#f3cbb9');rect(5,12,4,9,'#dca38f');rect(34,12,4,9,'#dca38f');
+// hair silhouette and highlights
+rect(6,7,30,9,'#100c1c');rect(9,2,8,8,'#100c1c');rect(16,0,8,9,'#171023');rect(23,2,9,8,'#100c1c');rect(31,6,8,7,'#100c1c');rect(8,5,5,3,'#7931c5');rect(17,3,5,3,'#a14dff');rect(26,5,6,3,'#6e2bb8');rect(7,13,5,8,'#171023');rect(30,12,7,8,'#171023');
+// eyes and face details
+rect(13,15,5,4,'#fff');rect(25,15,5,4,'#fff');rect(15,15,2,4,'#8b35ef');rect(26,15,2,4,'#8b35ef');rect(14,13,6,2,'#21102e');rect(24,13,6,2,'#21102e');rect(20,21,4,1,'#713b54');
+if(air){rect(0,35,5,3,'#c18aff');rect(37,30,5,3,'#c18aff')}
+g.restore()}
+function drawMonster(e){
+if(e.kind===1){g.save();g.translate(e.x,e.y+Math.sin(p.anim*4+e.phase)*4);g.globalAlpha=.88;g.fillStyle='#b8f4ff';g.shadowColor='#75dfff';g.shadowBlur=14;g.beginPath();g.arc(17,14,15,0,7);g.fill();g.shadowBlur=0;g.fillStyle='#241039';g.fillRect(8,11,5,7);g.fillRect(21,11,5,7);g.fillStyle='#ff63c8';g.fillRect(10,22,14,3);g.fillStyle='#fff';g.fillRect(3,7,4,4);g.fillRect(27,7,4,4);g.restore();return}
+let bob=Math.sin(p.anim*5+e.phase)*2;g.save();g.translate(e.x,e.y+bob);g.shadowColor='#bc45ff';g.shadowBlur=10;g.fillStyle='#301044';g.beginPath();g.roundRect(0,5,34,25,10);g.fill();g.shadowBlur=0;g.fillStyle='#9d42d9';g.beginPath();g.moveTo(4,8);g.lineTo(8,-3);g.lineTo(14,7);g.lineTo(23,7);g.lineTo(29,-2);g.lineTo(31,10);g.fill();g.fillStyle='#fff';g.fillRect(7,12,7,8);g.fillRect(21,12,7,8);g.fillStyle='#ff4d9b';g.fillRect(10,14,3,5);g.fillRect(23,14,3,5);g.fillStyle='#12051c';g.fillRect(12,25,3,3);g.fillRect(20,25,3,3);g.restore()}
+function draw(){g.clearRect(0,0,W,H);let w=worlds[level];rect(0,0,W,H,'#17072d');
+// stars, moon, mountains, castle
+for(let i=0;i<7;i++){let fx=((i*173-cam*.55)%(W+50)+W+50)%(W+50), fy=H*.22+(i%4)*H*.12;g.fillStyle=i%2?'#7fffd4':'#f8b9ff';g.globalAlpha=.65;g.beginPath();g.arc(fx,fy,2+(i%2),0,7);g.fill();g.globalAlpha=1}
+for(let i=0;i<4;i++){let cloud=((i*245-cam*.18)%(W+160)+W+160)%(W+160);g.fillStyle='#56327e';g.beginPath();g.arc(cloud,H*.18,13,0,7);g.arc(cloud+14,H*.16,18,0,7);g.arc(cloud+32,H*.18,12,0,7);g.fill()}
+for(let i=0;i<55;i++){let sx=(i*97-cam*.12)%(W+20);if(sx<0)sx+=W+20;rect(sx,(i*47)%(H*.55),2,2,i%3?'#9e6aff':'#f0d5ff')}
+g.fillStyle='#d9b4ff';g.beginPath();g.arc(W*.22,H*.3,Math.min(W,H)*.18,0,7);g.fill();
+for(let i=0;i<8;i++){let x=((i*145-cam*.2)%(W+150)+W+150)%(W+150);g.fillStyle='#35205e';g.beginPath();g.moveTo(x,H-30);g.lineTo(x+70,H*.35);g.lineTo(x+145,H-30);g.fill()}
+let cx=W*.68-cam*.08;rect(cx+15,H*.20,105,H*.53,'#251046');rect(cx+2,H*.31,28,H*.35,'#32135e');rect(cx+106,H*.28,30,H*.38,'#32135e');rect(cx+43,H*.12,22,H*.2,'#2c1054');rect(cx+85,H*.08,24,H*.24,'#2c1054');rect(cx+54,H*.38,28,35,'#9d39ed');g.fillStyle='#fff';g.font='bold 27px Arial';g.fillText('N',cx+58,H*.38+26);
+// ground
+rect(0,ground(),W,H-ground(),'#211033');rect(0,ground(),W,5,'#a54cff');
+g.save();g.translate(-cam,0);
+plats.forEach(a=>{rect(a.x,a.y,a.w,15,'#57307c');rect(a.x,a.y,a.w,5,'#9dff70');for(let j=0;j<a.w;j+=13)rect(a.x+j,a.y+7,5,8,'#35204f')});
+coins.forEach(cn=>{if(!cn.got){let yy=cn.y+Math.sin(p.anim*4+cn.phase)*3;rect(cn.x-5,yy-10,10,20,'#ffb900');rect(cn.x-2,yy-8,4,16,'#fff18b')}});
+enemies.forEach(e=>{if(e.alive)drawMonster(e)});
+luckyBlocks.forEach(b=>{let yy=b.y+Math.sin(p.anim*2+b.bob)*2;rect(b.x,yy,24,24,b.used?'#987d48':'#ffb62d');rect(b.x+4,yy+4,16,16,b.used?'#725c38':'#ffe078');g.fillStyle='#fff';g.font='bold 18px Arial';g.fillText(b.used?'✓':'?',b.x+7,yy+18)});
+rect(goal.x,ground()-88,5,88,'#eee0ff');rect(goal.x+5,ground()-85,43,26,'#982dff');g.fillStyle='#fff';g.font='bold 17px Arial';g.fillText('N',goal.x+21,ground()-66);
+if(respawnFx>0){g.globalAlpha=Math.min(1,respawnFx);g.strokeStyle='#e8baff';g.lineWidth=4;g.shadowColor='#b94cff';g.shadowBlur=18;g.beginPath();g.arc(p.x+19,p.y+26,26+(1-respawnFx)*35,0,7);g.stroke();g.shadowBlur=0;g.globalAlpha=1}
+drawHero(p.x,p.y);g.restore();
+if(winFx>0){g.save();g.globalAlpha=Math.min(.9,winFx);g.fillStyle='#fff0a8';for(let i=0;i<24;i++){let x=(i*83+Math.floor(p.anim*90))%W,y=(i*47+Math.floor(p.anim*120))%H;g.fillRect(x,y,4,7)}g.restore()}
+g.fillStyle='#fff';g.font='900 18px Arial';g.textAlign='center';g.shadowColor='#a52cff';g.shadowBlur=10;g.fillText('NOVEX',W/2,22);g.shadowBlur=0;g.textAlign='left';
+}
+function hit(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function updateHud(){$('coinsHud').textContent='🪙 '+coinsBank;$('heartHud').textContent='❤️'.repeat(lives);$('stageHud').textContent='STAGE '+(level+1)+'-1';$('world').textContent='WORLD '+(level+1)}
+function panel(title,text,btn,fn){playing=false;$('ptitle').textContent=title;$('ptext').textContent=text;$('mainBtn').textContent=btn;$('mainBtn').onclick=fn;$('overlay').style.display='flex'}
+function begin(){ $('overlay').style.display='none';playing=true;last=performance.now();requestAnimationFrame(loop)}
+function startGame(){score=0;lives=Math.max(1,lives);level=0;load();begin()}
+function showShop(){shopReturn=playing?'game':'menu';playing=false;$('overlay').style.display='flex';$('ptitle').textContent='NOVEX SKIN SHOP';$('ptext').innerHTML='رصيدك: 🪙 '+coinsBank+'<div class="shopgrid">'+skins.map(s=>`<div class="skin"><div style="font-size:24px;color:${s[3]}">◆</div><b>${s[1]}</b><br>${s[2]?'🪙 '+s[2]:'مجاني'}<br><button data-skin="${s[0]}">${skin===s[0]?'مُجهز':(s[2]===0?'استخدم':'شراء / تجهيز')}</button></div>`).join('')+'</div><p>يمكنك شراء 3 قلوب مقابل 80 عملة.</p><button class="action" id="buyHeart">❤️ شراء 3 قلوب – 80 🪙</button>';$('mainBtn').textContent='رجوع';$('mainBtn').onclick=()=>{if(shopReturn==='game')begin();else{$('ptitle').textContent='NOVEX: THE ADVENTURE';$('ptext').textContent='مغامرة NOVEX تبدأ الآن!';$('ptext').innerHTML='مغامرة NOVEX تبدأ الآن! اجمع العملات وتجاوز الوحوش.';$('mainBtn').textContent='ابدأ اللعب';$('mainBtn').onclick=startGame;$('overlay').style.display='flex'}};$('ptext').querySelectorAll('button[data-skin]').forEach(b=>b.onclick=()=>{let s=skins.find(x=>x[0]===b.dataset.skin);if(skin===s[0])return;if(coinsBank>=s[2]){coinsBank-=s[2];skin=s[0];localStorage.novexSkin=skin;localStorage.novexCoins=coinsBank;showShop()}else alert('عملاتك لا تكفي لهذا السكن!')});$('buyHeart').onclick=()=>{if(coinsBank>=80){coinsBank-=80;lives=Math.min(5,lives+3);localStorage.novexCoins=coinsBank;updateHud();showShop()}else alert('تحتاج 80 عملة لشراء القلوب')}}
+$('shopBtn').onclick=showShop;$('shopOpen').onclick=showShop;
+function lose(){
+ if(deathLock)return;deathLock=true;respawnFx=1;
+ if(lives<=0){panel('انتهت القلوب!','انتظر استرجاع قلب كل 3 دقائق أو اشترِ 3 قلوب من المتجر مقابل 80 عملة.','فتح المتجر',showShop);deathLock=false;return}
+ p.x=Math.max(30,p.x-100);p.y=ground()-55;p.vy=0;p.inv=2.2;p.jumps=0;
+ toast('✨ NOVEX عاد إلى المرحلة!');setTimeout(()=>deathLock=false,500)
+}
+function loop(t){heartTimer();let dt=Math.min((t-last)/1000,.032);last=t;if(playing)step(dt);draw();if(playing)requestAnimationFrame(loop)}
+function step(dt){heartTimer();if(respawnFx>0)respawnFx=Math.max(0,respawnFx-dt*1.2);if(winFx>0)winFx=Math.max(0,winFx-dt*.45);p.anim+=dt;p.vx=((keys.r?1:0)-(keys.l?1:0))*230;if(p.vx)p.face=Math.sign(p.vx);p.x=Math.max(0,Math.min(worlds[level].length,p.x+p.vx*dt));
+if(jumpQueued){if(p.jumps<2){p.vy=p.jumps===0?-470:-430;p.jumps++;p.on=false}jumpQueued=false}
+p.vy+=1200*dt;p.y+=p.vy*dt;p.on=false;let gy=ground()-p.h;if(p.y>=gy){p.y=gy;p.vy=0;p.on=true;p.jumps=0}
+plats.forEach(pl=>{if(p.x+p.w>pl.x&&p.x<pl.x+pl.w&&p.y+p.h>=pl.y&&p.y+p.h<=pl.y+18&&p.vy>=0){p.y=pl.y-p.h;p.vy=0;p.on=true;p.jumps=0}});
+coins.forEach(cn=>{if(!cn.got&&Math.abs(p.x+19-cn.x)<22&&Math.abs(p.y+25-cn.y)<28){cn.got=true;coinsBank+=1;score++;localStorage.novexCoins=coinsBank}});
+luckyBlocks.forEach(b=>{if(!b.used&&p.x+38>b.x&&p.x<b.x+24&&p.y<b.y+24&&p.y+53>b.y){b.used=true;coinsBank+=10;localStorage.novexCoins=coinsBank;toast('🎁 مكافأة مكعب الحظ: +10 عملات!')}});
+enemies.forEach(e=>{if(!e.alive)return;e.x+=e.dir*65*dt;if(Math.abs(e.x-e.base)>48)e.dir*=-1;if(hit(p,e)){if(p.vy>70&&p.y+p.h-e.y<19){e.alive=false;p.vy=-300;p.jumps=1;coinsBank+=5;localStorage.novexCoins=coinsBank}else if(p.inv<=0){lives--;p.inv=1.2;lose()}}});
+if(attackQueued){enemies.forEach(e=>{if(e.alive&&Math.abs(e.x-p.x)<65&&Math.abs(e.y-p.y)<55){e.alive=false;coinsBank+=3}});attackQueued=false}
+if(p.inv>0)p.inv-=dt;if(p.y>H+80){lives--;lose()}
+if(p.x>goal.x-25){if(level<2){level++;load();panel('WORLD '+(level+1)+' COMPLETE','ممتاز! فتحت العالم التالي.','تابع',begin)}else{winFx=2.5;toast('🏆 NOVEX CHAMPION!');setTimeout(()=>panel('NOVEX CHAMPION!','أنهيت العوالم الثلاثة! مجموعك: '+score,'العب من جديد',startGame),900)}}
+cam=Math.max(0,Math.min(worlds[level].length-W+40,p.x-W*.32));updateHud()}
+$('mainBtn').onclick=startGame;load();resize();heartTimer();setInterval(heartTimer,1000);draw();
+})();
+</script><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Service worker:", err));
+  });
+}
+</script>
+</body></html>
